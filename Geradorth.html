@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GERADOR DE ATESTADOS</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+* { box-sizing: border-box; }
+body {
+  font-family: 'Inter', sans-serif;
+  margin: 0;
+  padding: 0;
+  background: #f0f2f5;
+  color: #333;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+}
+
+/* Login */
+.login-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 90%;
+  max-width: 400px;
+  padding: 30px;
+  background: #ffffff;
+  border-radius: 15px;
+  margin-top: 50px;
+  text-align: center;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+}
+.login-container h1 { font-size: 28px; margin-bottom: 25px; color: #2c3e50; }
+.login-container input, .login-container select {
+  width: 100%; padding: 14px; margin: 10px 0; border-radius: 10px; border: 1px solid #ccc; font-size: 16px;
+}
+.login-container button {
+  background: #27ae60; color: #fff; border: none; padding: 14px; border-radius: 10px; font-size: 17px; cursor: pointer; width: 80%; margin-top: 10px; transition: all 0.3s ease;
+}
+.login-container button:hover { background: #2ecc71; transform: scale(1.05); }
+#redirectMessage { display: none; margin-top: 15px; color: #27ae60; font-weight: bold; font-size: 16px; }
+
+/* Área protegida */
+.app-container {
+  display: none; flex-direction: column; align-items: center; width: 95%; max-width: 600px; margin: 20px auto;
+  background: #ffffff; padding: 25px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+}
+
+/* Mensagem Bem-vindo */
+.welcome {
+  font-size: 26px; font-weight: bold; color: #27ae60; text-align: center; margin-bottom: 20px; animation: pulseBounce 1.5s infinite;
+}
+@keyframes pulseBounce {
+  0% { transform: scale(1); opacity: 1; }
+  25% { transform: scale(1.1); opacity: 0.8; }
+  50% { transform: scale(1); opacity: 1; }
+  75% { transform: scale(1.1); opacity: 0.9; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* Botão PIX fixo abaixo do bem-vindo */
+#gerarPixBtn {
+  background: #27ae60; color: #fff; font-weight: bold; margin-bottom: 15px; width: 80%;
+}
+
+/* Formulário */
+.form-container {
+  width: 100%; background: #f8f9fa; padding: 25px; border-radius: 15px; margin-bottom: 20px; box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+}
+.form-container label { font-size: 15px; font-weight: 600; margin-top: 12px; display: block; }
+.form-container input, .form-container select { width: 100%; padding: 12px; margin-top: 5px; border-radius: 8px; border: 1px solid #ccc; font-size: 15px; outline: none; }
+.form-container select { cursor: pointer; }
+
+/* Mensagem sucesso */
+.ready-message {
+  display: none; background-color: #27ae60; padding: 15px; border-radius: 12px; width: 100%; text-align: center; font-size: 17px; margin-bottom: 15px; color: #fff;
+}
+
+.button-container {
+  display: none; flex-wrap: wrap; gap: 15px; justify-content: center; width: 100%; margin-bottom: 25px;
+}
+.action-btn { background: #2980b9; color: #fff; border: none; padding: 12px 24px; border-radius: 10px; font-size: 16px; cursor: pointer; transition: transform 0.3s ease; }
+.action-btn:hover { transform: scale(1.05); }
+
+/* Atestado */
+.a4-page {
+  width: 210mm; min-height: 297mm; background: white; color: black; padding: 25mm; box-sizing: border-box; filter: contrast(1.1) brightness(1.05); position: absolute; left: -9999px;
+}
+.header { text-align: center; }
+.logo { height: 120px; }
+#logoAtestado.unimed { height: 90px; } /* Unimed menor */
+.title { border: 1px solid #000; text-align: center; font-weight: bold; font-size: 20px; margin: 20px auto; width: 250px; padding: 6px; }
+.content { font-size: 15px; line-height: 1.5; text-align: justify; }
+.cid { margin-top: 20px; }
+.date { text-align: right; margin-top: 35px; font-size: 15px; }
+.signature { margin-top: 50px; text-align: center; }
+.signature img { width: 360px; height: auto; }
+
+/* Assinado por - apenas essa seção em negrito */
+.assinado {
+  margin-top: 25px;
+  line-height: 1.3;
+  text-align: left;
+  font-size: 12px;
+}
+.assinado strong {
+  font-weight: bold;
+}
+
+/* Rodapé */
+.footer { font-size: 13px; text-align: center; margin-top: 20px; }
+.footer .clinic-name { font-weight: bold; margin-bottom: 5px; display: block; font-size: 16px; }
+.footer .endereco { font-weight: normal; font-size: 14px; }
+</style>
+</head>
+<body>
+
+<div class="login-container" id="login">
+  <h1>PAINEL GERADOR DE ATESTADOS</h1>
+  <input type="text" id="user" placeholder="Usuário">
+  <input type="password" id="pass" placeholder="Senha">
+  <button onclick="login()">Entrar</button>
+  <p id="loginError" style="color:red; display:none;">Usuário ou senha incorretos!</p>
+  <p id="redirectMessage">⏳ Você está sendo direcionado...</p>
+</div>
+
+<div class="app-container" id="app">
+  <div class="welcome">✅ SEJA BEM-VINDO 🏅</div>
+  <button class="action-btn" id="gerarPixBtn">Gerar PIX</button>
+
+  <div class="form-container">
+    <label>Nome do Paciente:</label>
+    <input type="text" id="nome" value="Michael Pereira Duarte">
+    <label>RG/CPF:</label>
+    <input type="text" id="cpf" value="1096553084">
+    <label>Dias de afastamento:</label>
+    <input type="number" id="dias" value="3">
+    <label>CID:</label>
+    <input type="text" id="cid" value="F41">
+    <label>Cidade/UF:</label>
+    <input type="text" id="cidade" value="Parnamirim - RN">
+    <label>Data:</label>
+    <input type="text" id="data" value="18/08/2025">
+    <label>Hora:</label>
+    <input type="text" id="hora" value="16:20">
+    <label>Médico:</label>
+    <input type="text" id="medico" value="Dr. Afonso C. A. Cardoso">
+    <label>CRM:</label>
+    <input type="text" id="crm" value="CRM 165810 - Clínico Geral">
+    <label>Endereço da Clínica:</label>
+    <input type="text" id="endereco" value="R. Ten. Ferreira Maldos, 92 - Centro, Parnamirim - RN, 59140-220">
+    <label>Modelo:</label>
+    <select id="modelo">
+      <option value="amor">Amor e Saúde</option>
+      <option value="unimed">Unimed</option>
+      <option value="upa">UPA 24 HORAS</option>
+    </select>
+    <button class="action-btn" onclick="gerarAtestado()">Gerar Atestado</button>
+  </div>
+
+  <div class="ready-message" id="readyMessage">
+    ✅ Atestado gerado! Primeiro baixe o atestado, depois clique em gerar PDF.
+  </div>
+
+  <div class="button-container" id="buttonContainer">
+    <button class="action-btn" id="downloadImgBtn">Baixar Atestado</button>
+    <button class="action-btn" id="gerarPdfBtn">Gerar PDF</button>
+  </div>
+
+  <div class="a4-page" id="atestado">
+    <div class="header">
+      <img src="" alt="Logo" class="logo" id="logoAtestado">
+    </div>
+    <div class="title">ATESTADO MÉDICO</div>
+    <div class="content">
+      <p>
+        Atesto, para os devidos fins que o SR(a) <b><span id="outNome">Michael Pereira Duarte</span></b> 
+        portador(a) do RG/CPF <b><span id="outCpf">1096553084</span></b>, 
+        recebeu atendimento médico nesta unidade. Devendo permanecer afastado(a) de suas atividades laborais no período de 
+        (<b><span id="outDias">3</span></b>) dias, a partir desta data.
+      </p>
+      <p class="cid">
+        Portando a patologia codificada ao CID: <b><span id="outCid">F41</span></b>
+      </p>
+    </div>
+    <div class="date">
+      <span id="outCidade">Parnamirim - RN</span>, 
+      <span id="outData">18/08/2025</span>.
+    </div>
+    <div class="signature">
+      <img src="https://i.imgur.com/gYL4XDn.jpeg" alt="Assinatura">
+    </div>
+    <div class="assinado">
+      <strong>Assinado por:</strong><br>
+      <strong id="medicoBold">DR. AFONSO C. A. CARDOSO</strong><br>
+      <strong id="crmBold">CRM 165810 - CLÍNICO GERAL</strong><br>
+      <strong>DATA:</strong> <span id="outAssData"><strong>18/08/2025</strong></span><br>
+      <strong>HORÁRIO:</strong> <span id="outAssHora"><strong>16:20</strong></span>
+    </div>
+    <div class="footer">
+      <span class="clinic-name" id="footerNome"></span>
+      <div class="endereco"><span id="outEndereco">R. Ten. Ferreira Maldos, 92 - Centro, Parnamirim - RN, 59140-220</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+function atualizarAtestado() {
+  document.getElementById("outNome").textContent = document.getElementById("nome").value;
+  document.getElementById("outCpf").textContent = document.getElementById("cpf").value;
+  document.getElementById("outDias").textContent = document.getElementById("dias").value;
+  document.getElementById("outCid").textContent = document.getElementById("cid").value;
+  document.getElementById("outCidade").textContent = document.getElementById("cidade").value;
+
+  document.getElementById("medicoBold").textContent = document.getElementById("medico").value.toUpperCase();
+  document.getElementById("crmBold").textContent = document.getElementById("crm").value.toUpperCase();
+
+  document.getElementById("outEndereco").textContent = document.getElementById("endereco").value;
+  const dataInput = document.getElementById("data").value;
+  document.getElementById("outData").textContent = dataInput;
+  // Aqui os valores ficam em negrito
+  document.getElementById("outAssData").innerHTML = "<strong>" + dataInput + "</strong>";
+  document.getElementById("outAssHora").innerHTML = "<strong>" + document.getElementById("hora").value + "</strong>";
+
+  const modelo = document.getElementById("modelo").value;
+  const logo = document.getElementById("logoAtestado");
+  const footerNome = document.getElementById("footerNome");
+  if(modelo === "amor") {
+    logo.src = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRnGzK3EAlrf-asWLO7F2wXbAlYKHZJJ9pvzg&s";
+    logo.classList.remove("unimed");
+    footerNome.textContent = "CLÍNICA AMOR E SAÚDE";
+  } else if(modelo === "unimed") {
+    logo.src = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRtgmn-KZ0DZor_tpbiuQVHkZcKEwnS6uJNqjWfeFU8laIOA7TtlSQnO2kV&s";
+    logo.classList.add("unimed");
+    footerNome.textContent = "UNIMED";
+  } else if(modelo === "upa") {
+    logo.src = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT1nfEPgJEkyVEulCKVnbHuap918wgv8sxmd6_mAD9BKzp67qnyb5fkQPwI&s";
+    logo.classList.remove("unimed");
+    footerNome.textContent = "UPA 24 HORAS";
+  }
+}
+
+function gerarAtestado() {
+  atualizarAtestado();
+  document.getElementById("readyMessage").style.display = "block";
+  document.getElementById("buttonContainer").style.display = "flex";
+}
+
+document.querySelectorAll(".form-container input, .form-container select").forEach(el => el.addEventListener("input", atualizarAtestado));
+
+function login() {
+  const user = document.getElementById("user").value;
+  const pass = document.getElementById("pass").value;
+  if(user === "atestados" && pass === "atestados") {
+    document.getElementById("loginError").style.display = "none";
+    document.getElementById("redirectMessage").style.display = "block";
+    setTimeout(() => {
+      document.getElementById("login").style.display = "none";
+      document.getElementById("app").style.display = "flex";
+    }, 2000);
+  } else {
+    document.getElementById("loginError").style.display = "block";
+  }
+}
+
+// Download da imagem
+document.getElementById('downloadImgBtn').addEventListener('click', () => {
+  const element = document.getElementById('atestado');
+  html2canvas(element, { scale: 3, useCORS: true }).then(canvas => {
+    const link = document.createElement('a');
+    link.download = 'atestado_medico.png';
+    link.href = canvas.toDataURL('image/png', 1.0);
+    link.click();
+  });
+});
+
+// Abrir PDF
+document.getElementById('gerarPdfBtn').addEventListener('click', () => {
+  window.open('https://www.ilovepdf.com/pt', '_blank');
+});
+
+// Abrir PIX
+document.getElementById('gerarPixBtn').addEventListener('click', () => {
+  window.open('https://livepix.gg/user1524', '_blank');
+});
+</script>
+</body>
+</html>
